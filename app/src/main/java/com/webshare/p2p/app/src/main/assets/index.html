@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>WebShare P2P</title>
+<style>
+  :root { --primary: #0066ff; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 30px; }
+  .header { background: linear-gradient(135deg, #0066ff, #0044cc); color: white; padding: 24px 20px 32px; border-radius: 0 0 24px 24px; text-align: center; }
+  .header h1 { margin: 0; font-size: 24px; }
+  .header p { margin: 6px 0 0; font-size: 13px; opacity: 0.9; }
+  .container { padding: 0 16px; margin-top: -20px; max-width: 500px; margin-left: auto; margin-right: auto; }
+  .card { background: var(--card); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(15,23,42,0.06); margin-bottom: 16px; }
+  .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .big-btn { border: none; border-radius: 16px; padding: 20px 12px; font-size: 16px; font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .btn-send { background: #eff6ff; color: var(--primary); border: 2px solid #bfdbfe; }
+  .btn-recv { background: #f0fdf4; color: #15803d; border: 2px solid #bbf7d0; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 600; background: var(--primary); color: white; cursor: pointer; margin-top: 8px; }
+  .btn-outline { background: transparent; border: 1.5px solid #cbd5e1; color: var(--text); }
+  .hidden { display: none !important; }
+  video { width: 100%; border-radius: 14px; background: #000; max-height: 260px; object-fit: cover; margin-top: 10px; }
+  textarea { width: 100%; height: 64px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px; font-size: 11px; margin-top: 8px; }
+  .tabs { display: flex; background: #e2e8f0; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .tab { flex: 1; text-align: center; padding: 10px; border-radius: 9px; font-weight: 600; font-size: 14px; cursor: pointer; color: var(--muted); }
+  .tab.active { background: white; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+  .search { width: 100%; padding: 11px 14px; border: 1px solid #cbd5e1; border-radius: 12px; font-size: 14px; margin-bottom: 12px; }
+  .app-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; max-height: 360px; overflow-y: auto; }
+  .app-item { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 10px 6px; text-align: center; cursor: pointer; }
+  .app-item img { width: 46px; height: 46px; border-radius: 12px; }
+  .app-name { font-size: 12px; font-weight: 600; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .app-size { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  progress { width: 100%; height: 10px; border-radius: 5px; margin-top: 12px; }
+  .status-pill { display: inline-block; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; background: #e2e8f0; color: #334155; margin-bottom: 12px; }
+  .status-pill.ok { background: #dcfce7; color: #166534; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ WebShare P2P</h1>
+  <p>Быстрая передача игр и файлов по Wi-Fi</p>
+</div>
+
+<div class="container">
+  <div style="text-align: center;">
+    <span id="status" class="status-pill">Включите точку доступа Wi-Fi и выберите действие</span>
+  </div>
+
+  <div id="home-card" class="card">
+    <div class="action-grid">
+      <button class="big-btn btn-send" onclick="initSender()">
+        <span style="font-size: 32px;">📤</span>
+        <span>Отправить</span>
+      </button>
+      <button class="big-btn btn-recv" onclick="initReceiver()">
+        <span style="font-size: 32px;">📥</span>
+        <span>Получить</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="sender-card" class="card hidden">
+    <h3 style="margin-top:0;">1. Покажите этот код получателю</h3>
+    <textarea id="offer-text" readonly></textarea>
+    <button class="btn btn-outline" onclick="copyVal('offer-text')">📋 Скопировать код</button>
+    <h3 style="margin-top:16px;">2. Отсканируйте ответ получателя</h3>
+    <button class="btn" onclick="startScan('answer')">📷 Сканировать ответ</button>
+    <video id="scan-video-s" class="hidden" playsinline></video>
+    <textarea id="answer-in" placeholder="Или вставьте код ответа вручную..."></textarea>
+    <button class="btn btn-outline" onclick="connectAnswer()">🔗 Соединить</button>
+  </div>
+
+  <div id="receiver-card" class="card hidden">
+    <h3 style="margin-top:0;">1. Отсканируйте код отправителя</h3>
+    <button class="btn" onclick="startScan('offer')">📷 Открыть камеру</button>
+    <video id="scan-video-r" class="hidden" playsinline></video>
+    <textarea id="offer-in" placeholder="Или вставьте код отправителя вручную..."></textarea>
+    <button class="btn btn-outline" onclick="makeAnswer()">⚙️ Создать ответ</button>
+    <div id="answer-box" class="hidden">
+      <h3 style="margin-top:16px;">2. Передайте этот код отправителю</h3>
+      <textarea id="answer-out" readonly></textarea>
+      <button class="btn btn-outline" onclick="copyVal('answer-out')">📋 Скопировать ответ</button>
+    </div>
+  </div>
+
+  <div id="transfer-card" class="card hidden">
+    <div class="tabs">
+      <div class="tab active" id="tab-apps" onclick="switchTab('apps')">🎮 Игры и APK</div>
+      <div class="tab" id="tab-files" onclick="switchTab('files')">📁 Файлы</div>
+    </div>
+
+    <div id="pane-apps">
+      <input type="text" class="search" placeholder="🔍 Поиск игры..." oninput="filterApps(this.value)">
+      <div id="apps-list" class="app-grid">Загрузка списка игр...</div>
+    </div>
+
+    <div id="pane-files" class="hidden">
+      <input type="file" id="file-picker" style="width:100%; margin-bottom:10px;">
+      <button class="btn" onclick="sendPickedFile()">🚀 Отправить файл</button>
+    </div>
+
+    <progress id="p-bar" value="0" max="100" class="hidden"></progress>
+    <div id="p-text" style="text-align:center; font-size:13px; font-weight:600; margin-top:6px;"></div>
+  </div>
+</div>
+
+<script>
+  let pc, dc, installedApps = [];
+  const CHUNK = 16384;
+
+  function setStatus(txt, ok = false) {
+    const el = document.getElementById('status');
+    el.innerText = txt;
+    if (ok) el.classList.add('ok');
+  }
+
+  function copyVal(id) {
+    const el = document.getElementById(id);
+    el.select();
+    document.execCommand('copy');
+    alert('Скопировано!');
+  }
+
+  async function initSender() {
+    document.getElementById('home-card').classList.add('hidden');
+    document.getElementById('sender-card').classList.remove('hidden');
+    setStatus('Создание комнаты...');
+    pc = new RTCPeerConnection({ iceServers: [] });
+    dc = pc.createDataChannel('share');
+    bindChannel(dc);
+    pc.onicecandidate = e => {
+      if (!e.candidate) {
+        document.getElementById('offer-text').value = JSON.stringify(pc.localDescription);
+        setStatus('Ожидание подключения получателя...');
+      }
+    };
+    await pc.setLocalDescription(await pc.createOffer());
+  }
+
+  async function connectAnswer() {
+    const raw = document.getElementById('answer-in').value.trim();
+    if (!raw) return;
+    await pc.setRemoteDescription(JSON.parse(raw));
+  }
+
+  function initReceiver() {
+    document.getElementById('home-card').classList.add('hidden');
+    document.getElementById('receiver-card').classList.remove('hidden');
+    setStatus('Ожидание кода от отправителя...');
+  }
+
+  async function makeAnswer() {
+    const raw = document.getElementById('offer-in').value.trim();
+    if (!raw) return;
+    pc = new RTCPeerConnection({ iceServers: [] });
+    pc.ondatachannel = e => { dc = e.channel; bindChannel(dc); };
+    pc.onicecandidate = e => {
+      if (!e.candidate) {
+        document.getElementById('answer-out').value = JSON.stringify(pc.localDescription);
+        document.getElementById('answer-box').classList.remove('hidden');
+        setStatus('Отправьте ответный код...');
+      }
+    };
+    await pc.setRemoteDescription(JSON.parse(raw));
+    await pc.setLocalDescription(await pc.createAnswer());
+  }
+
+  async function startScan(mode) {
+    const vid = document.getElementById(mode === 'offer' ? 'scan-video-r' : 'scan-video-s');
+    vid.classList.remove('hidden');
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    vid.srcObject = stream;
+    await vid.play();
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector({ formats: ['qr_code'] });
+      const loop = setInterval(async () => {
+        const codes = await detector.detect(vid);
+        if (codes.length > 0) {
+          clearInterval(loop);
+          stream.getTracks().forEach(t => t.stop());
+          vid.classList.add('hidden');
+          if (mode === 'offer') {
+            document.getElementById('offer-in').value = codes[0].rawValue;
+            makeAnswer();
+          } else {
+            document.getElementById('answer-in').value = codes[0].rawValue;
+            connectAnswer();
+          }
+        }
+      }, 300);
+    }
+  }
+
+  function bindChannel(ch) {
+    ch.binaryType = 'arraybuffer';
+    ch.onopen = () => {
+      setStatus('Устройства соединены по Wi-Fi!', true);
+      document.getElementById('sender-card').classList.add('hidden');
+      document.getElementById('receiver-card').classList.add('hidden');
+      document.getElementById('transfer-card').classList.remove('hidden');
+      loadApps();
+    };
+
+    let rxMeta = null, rxBytes = 0;
+    ch.onmessage = e => {
+      if (typeof e.data === 'string') {
+        rxMeta = JSON.parse(e.data);
+        rxBytes = 0;
+        if (window.AndroidBridge) AndroidBridge.startSaveFile(rxMeta.name);
