@@ -1,38 +1,4 @@
 plugins {
-    id 'com.android.application'
-}
-
-android {
-    namespace 'com.webshare.p2p'
-    compileSdk 34
-
-    defaultConfig {
-        applicationId "com.webshare.p2p"
-        minSdk 24
-        targetSdk 34
-        versionCode 1
-        versionName "1.0"
-    }
-
-    sourceSets {
-        main {
-            manifest.srcFile 'app/src/main/AndroidManifest.xml'
-            java.srcDirs = ['app/src/main/java']
-            assets.srcDirs = ['app/src/main/assets']
-        }
-    }
-
-    buildTypes {
-        release {
-            minifyEnabled false
-        }
-    }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-}
-
-dependencies {
+    id 'com.android.application' version '8.2.2' apply false
 }
 
